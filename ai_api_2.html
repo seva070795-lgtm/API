@@ -111,6 +111,7 @@
         </button>
         <div class="text-right mono">
           <div id="hud-time" class="text-xs sm:text-sm font-bold text-cyan-300">День 1 • 09:00</div>
+          <div id="hud-dow" class="text-[10px] text-slate-400 mono">Понедельник</div>
           <div id="hud-rep" class="text-[11px] text-emerald-400">Репутация: 100%</div>
         </div>
       </div>
@@ -123,9 +124,14 @@
           <div class="text-[11px] text-slate-400 uppercase tracking-wider">Баланс</div>
           <div id="hud-balance" class="text-lg sm:text-xl font-extrabold text-white mono mt-0.5">$0.00</div>
         </div>
-        <button onclick="openDepositModal()" title="Пополнить баланс" class="btn-cyber w-9 h-9 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-300 text-lg font-bold flex items-center justify-center shrink-0 mono">
-          +
-        </button>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="openDepositModal()" title="Пополнить баланс" class="btn-cyber w-9 h-9 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-300 text-lg font-bold flex items-center justify-center mono">
+            +
+          </button>
+          <button onclick="openWithdrawModal()" title="Вывод средств (Пн и Пт)" class="btn-cyber w-9 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-300 text-lg font-bold flex items-center justify-center mono">
+            −
+          </button>
+        </div>
       </div>
       <div class="cyber-card p-3">
         <div class="text-[11px] text-slate-400 uppercase tracking-wider">Чистая прибыль</div>
@@ -432,450 +438,47 @@
     </div>
   </div>
 
-  <!-- Модальное окно текстового мануала -->
-  <div id="manual-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="cyber-card max-w-lg w-full p-5 border-cyan-500/40 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3 shrink-0">
+  <!-- Модальное окно вывода средств -->
+  <div id="withdraw-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="cyber-card max-w-sm w-full p-5 border-emerald-500/40">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
         <div>
-          <h3 class="text-base font-extrabold text-white mono">📖 МАНУАЛ: ДОХОД НА AI API</h3>
-          <p class="text-[11px] text-slate-400">Руководство по перераспределению вычислительных ресурсов</p>
+          <h3 class="text-base font-extrabold text-white mono">💸 ВЫВОД СРЕДСТВ</h3>
+          <p class="text-[11px] text-slate-400">Выплаты: понедельник и пятница</p>
         </div>
-        <button onclick="closeManualModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center">
+        <button onclick="closeWithdrawModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm flex items-center justify-center">
           ✕
         </button>
       </div>
 
-      <div class="log-scroll overflow-y-auto pr-2 space-y-4 text-xs text-slate-300 leading-relaxed">
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-cyan-400 font-bold mb-1">1. Общая база про API</div>
-          <p>API — это способ пользоваться нейросетью напрямую, без подписок и приложений. В отличие от подписок, где вы платите за месяц и упираетесь в лимиты, в API оплата идёт строго за фактическое использование: <span class="text-white font-semibold">Запрос → ответ → списание токенов</span>.</p>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 mb-3">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Доступно к выводу:</span>
+          <span id="withdraw-available" class="text-white font-bold mono">$0.00</span>
         </div>
-
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-cyan-400 font-bold mb-1">2. Источники ресурса</div>
-          <p>То, что продаётся в шопах, чаще всего проксируется через сторонние серверы: <span class="text-white font-semibold">исходный API → сторонний сервер → продажа как готовый объём</span>. Такой доступ дешевле официального, но может иметь плавающую стабильность (7–8/10).</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-1.5">
-          <div class="text-cyan-400 font-bold">3. Поставщики и скупщики</div>
-          <p><strong class="text-cyan-300">Шоп (LONG$LAND):</strong> стабильное наличие разных моделей (Opus, GPT, DeepSeek), удобный закуп от 1 ключа.</p>
-          <p><strong class="text-amber-300">Селлер (Опт):</strong> продаёт напрямую от 5–10 единиц с хорошей скидкой, но не всегда есть в наличии.</p>
-          <p><strong class="text-emerald-300">Скуп №1:</strong> работает с GPT и Opus. Лимит ~25 шт/сутки, обработка 1 час.</p>
-          <p><strong class="text-purple-300">Скуп №2:</strong> работает со всеми моделями (Opus, DeepSeek и др.). Лимит ~40 шт/сутки, обработка 2 часа.</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-          <div class="text-cyan-400 font-bold mb-1">4. Основная связка и спред</div>
-          <p>Главный профит делается на модели <span class="text-white font-semibold">Opus (Claude Code) на 1M токенов</span>. Закупка в среднем $9–10.50, цена скупа $12–13+ (в дефицит выше). Спред с 1 ключа — около $2–3. Берёте дешевле → передаёте скупу → ждёте 1–2 часа → получаете выплату.</p>
-        </div>
-
-        <div class="bg-slate-900/70 border border-red-500/30 rounded-xl p-3">
-          <div class="text-red-400 font-bold mb-1">5. Важные правила и риски</div>
-          <p>• <strong class="text-white">Мультиаккинг опасен:</strong> скупы отслеживают транзакции в блокчейне. Попытка обойти лимиты через кучу аккаунтов быстро приводит к перманентному бану.</p>
-          <p>• <strong class="text-white">Не светите перекупство:</strong> скуп покупает у вас ради стабильного объёма и скорости, не стоит показывать, что вы просто посредник.</p>
+        <div class="flex justify-between text-xs text-slate-400 mt-1">
+          <span>Сегодня:</span>
+          <span id="withdraw-today" class="font-bold mono text-amber-400">—</span>
         </div>
       </div>
 
-      <button onclick="closeManualModal()" class="btn-cyber w-full mt-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs shrink-0">
-        Понятно, к делу!
+      <label class="block text-[11px] text-slate-400 uppercase tracking-wider mb-1">Сумма вывода ($)</label>
+      <input id="withdraw-amount" type="number" min="0" step="0.01" placeholder="0.00"
+        class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-white mono text-sm mb-2 focus:outline-none focus:border-emerald-400/60" />
+
+      <p id="withdraw-note" class="text-[11px] text-slate-500 leading-relaxed mb-4">
+        Вывод доступен только в <strong class="text-emerald-400">понедельник</strong> и <strong class="text-emerald-400">пятницу</strong>. В остальные дни заявки не принимаются.
+      </p>
+
+      <button id="withdraw-confirm" onclick="confirmWithdraw()" class="btn-cyber w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold py-2.5 rounded-xl text-sm mb-2">
+        Подтвердить вывод
+      </button>
+      <button onclick="closeWithdrawModal()" class="btn-cyber w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 rounded-xl text-xs">
+        Отмена
       </button>
     </div>
   </div>
 
-  <script>
-    // Состояние игры
-    let state = {};
-
-    function initGame() {
-      state = {
-        balance: 0.0,
-        netProfit: 0.0,
-        goal: 2000.0,
-        day: 1,
-        hour: 9,
-        banRisk: 0,
-        reputation: 100,
-        multiAccount: false,
-        sellerInStock: true,
-        inventory: { opus: 0, gpt: 0, ds: 0 },
-        avgCost: { opus: 0, gpt: 0, ds: 0 },
-        limits: { b1: 0, b2: 0 },
-        maxLimits: { b1: 25, b2: 40 },
-        prices: {
-          shop: { opus: 10.5, gpt: 7.8, ds: 4.5 },
-          seller: { opus: 9.0 },
-          b1: { opus: 13.0, gpt: 9.8 },
-          b2: { opus: 12.6, ds: 6.2 }
-        },
-        queue: [],
-        event: null,
-        gameOver: false
-      };
-
-      document.getElementById('modal-overlay').classList.add('hidden');
-      document.getElementById('modal-overlay').classList.remove('flex');
-      document.getElementById('log-feed').innerHTML = '';
-
-      addLog('Система запущена. Баланс: $0.00. Пополните счёт (+), чтобы начать закупку.', 'info');
-      rollPrices();
-      render();
-    }
-
-    function addLog(msg, type = 'info') {
-      const feed = document.getElementById('log-feed');
-      if (!feed) return;
-      const colors = {
-        info: 'text-slate-300',
-        success: 'text-emerald-400',
-        warn: 'text-amber-400',
-        error: 'text-red-400'
-      };
-      const timeStr = `Д${state.day} ${String(state.hour).padStart(2, '0')}:00`;
-      const div = document.createElement('div');
-      div.className = `${colors[type] || colors.info}`;
-      div.textContent = `[${timeStr}] ${msg}`;
-      feed.prepend(div);
-    }
-
-    function rollPrices() {
-      // Небольшие колебания цен
-      state.prices.shop.opus = +(9.8 + Math.random() * 1.4).toFixed(2);
-      state.prices.shop.gpt = +(7.2 + Math.random() * 1.1).toFixed(2);
-      state.prices.shop.ds = +(4.1 + Math.random() * 0.8).toFixed(2);
-      state.prices.seller.opus = +(8.5 + Math.random() * 1.0).toFixed(2);
-
-      state.prices.b1.opus = +(12.5 + Math.random() * 1.2).toFixed(2);
-      state.prices.b1.gpt = +(9.3 + Math.random() * 0.9).toFixed(2);
-      state.prices.b2.opus = +(12.1 + Math.random() * 1.1).toFixed(2);
-      state.prices.b2.ds = +(5.8 + Math.random() * 0.8).toFixed(2);
-
-      // Наличие у селлера (80% шанс)
-      state.sellerInStock = Math.random() < 0.8;
-
-      // Случайное рыночное событие (30% шанс)
-      if (state.day > 1 && Math.random() < 0.35) {
-        const events = [
-          {
-            title: 'Дефицит Opus на рынке!',
-            desc: 'Скупщики подняли цену на Opus на +$1.20.',
-            apply: () => {
-              state.prices.b1.opus = +(state.prices.b1.opus + 1.2).toFixed(2);
-              state.prices.b2.opus = +(state.prices.b2.opus + 1.2).toFixed(2);
-            }
-          },
-          {
-            title: 'Распродажа в шопе LONG$LAND',
-            desc: 'Цены на все модели в шопе снижены на 10%.',
-            apply: () => {
-              state.prices.shop.opus = +(state.prices.shop.opus * 0.9).toFixed(2);
-              state.prices.shop.gpt = +(state.prices.shop.gpt * 0.9).toFixed(2);
-              state.prices.shop.ds = +(state.prices.shop.ds * 0.9).toFixed(2);
-            }
-          },
-          {
-            title: 'Повышенные лимиты у Скупа №1',
-            desc: 'Скуп №1 готов принять до 35 ключей сегодня.',
-            apply: () => {
-              state.maxLimits.b1 = state.multiAccount ? 70 : 35;
-            }
-          }
-        ];
-        const ev = events[Math.floor(Math.random() * events.length)];
-        ev.apply();
-        state.event = ev;
-        addLog(`⚡ Событие: ${ev.title}`, 'warn');
-      } else {
-        state.event = null;
-      }
-    }
-
-    function buyKey(source, model, qty) {
-      if (state.gameOver) return;
-      if (source === 'seller' && !state.sellerInStock) {
-        addLog('❌ У селлера сейчас нет ключей в наличии.', 'error');
-        return;
-      }
-
-      const unitPrice = state.prices[source][model];
-      const totalCost = +(unitPrice * qty).toFixed(2);
-
-      if (state.balance < totalCost) {
-        addLog(`❌ Недостаточно средств! Нужно $${totalCost.toFixed(2)}.`, 'error');
-        return;
-      }
-
-      state.balance = +(state.balance - totalCost).toFixed(2);
-      const prevQty = state.inventory[model];
-      const prevTotal = prevQty * state.avgCost[model];
-      state.inventory[model] += qty;
-      state.avgCost[model] = (prevTotal + totalCost) / state.inventory[model];
-
-      const sourceName = source === 'shop' ? 'Шоп' : 'Селлер';
-      addLog(`🛒 Куплено ${qty}x ${model.toUpperCase()} (${sourceName}) за $${totalCost.toFixed(2)}.`, 'info');
-      render();
-    }
-
-    function sellToBuyer(buyerId, model, qty) {
-      if (state.gameOver) return;
-      const available = state.inventory[model];
-      if (available <= 0) {
-        addLog(`❌ Нет ключей ${model.toUpperCase()} в инвентаре.`, 'error');
-        return;
-      }
-
-      const bKey = buyerId === 1 ? 'b1' : 'b2';
-      const remainingLimit = state.maxLimits[bKey] - state.limits[bKey];
-      if (remainingLimit <= 0) {
-        addLog(`❌ Дневной лимит Скупа №${buyerId} исчерпан.`, 'error');
-        return;
-      }
-
-      const actualQty = Math.min(qty, available, remainingLimit);
-      const sellPrice = state.prices[bKey][model];
-      const revenue = +(sellPrice * actualQty).toFixed(2);
-      const costBasis = +(state.avgCost[model] * actualQty).toFixed(2);
-      const profit = +(revenue - costBasis).toFixed(2);
-
-      state.inventory[model] -= actualQty;
-      state.limits[bKey] += actualQty;
-
-      const hours = buyerId === 1 ? 1 : 2;
-      state.queue.push({
-        buyerId,
-        model,
-        qty: actualQty,
-        revenue,
-        profit,
-        hoursLeft: hours
-      });
-
-      if (state.multiAccount) {
-        const riskGain = Math.ceil(actualQty * 1.8);
-        state.banRisk = Math.min(100, state.banRisk + riskGain);
-        if (state.banRisk >= 100) {
-          triggerGameOver(false, 'Блокчейн-аналитика выявила мультиаккинг! Ваши аккаунты заблокированы скупами.');
-          return;
-        }
-      }
-
-      addLog(`📤 Отправлено ${actualQty}x ${model.toUpperCase()} Скупу №${buyerId} (ожидание ${hours} ч).`, 'info');
-      render();
-    }
-
-    function sellAllToBuyer(buyerId, model) {
-      const available = state.inventory[model];
-      if (available > 0) {
-        sellToBuyer(buyerId, model, available);
-      } else {
-        addLog(`❌ Нет ключей ${model.toUpperCase()} для продажи.`, 'error');
-      }
-    }
-
-    function toggleMultiAccount() {
-      if (state.gameOver) return;
-      state.multiAccount = !state.multiAccount;
-      state.maxLimits.b1 = state.multiAccount ? 50 : 25;
-      state.maxLimits.b2 = state.multiAccount ? 80 : 40;
-      addLog(
-        state.multiAccount
-          ? '⚠️ Мультиаккинг ВКЛ: лимиты удвоены, но растёт риск бана!'
-          : '🛡️ Мультиаккинг ВЫКЛ: работа с одного чистого аккаунта.',
-        state.multiAccount ? 'warn' : 'info'
-      );
-      render();
-    }
-
-    function advanceTime(hours) {
-      if (state.gameOver) return;
-      state.hour += hours;
-
-      // Обработка очереди
-      for (let i = state.queue.length - 1; i >= 0; i--) {
-        const order = state.queue[i];
-        order.hoursLeft -= hours;
-        if (order.hoursLeft <= 0) {
-          state.balance = +(state.balance + order.revenue).toFixed(2);
-          state.netProfit = +(state.netProfit + order.profit).toFixed(2);
-          addLog(`💰 Выплата от Скупа №${order.buyerId}: +$${order.revenue.toFixed(2)} (чистыми +$${order.profit.toFixed(2)}).`, 'success');
-          state.queue.splice(i, 1);
-        }
-      }
-
-      if (state.hour >= 24) {
-        state.hour -= 24;
-        state.day += 1;
-        state.limits = { b1: 0, b2: 0 };
-        state.maxLimits = {
-          b1: state.multiAccount ? 50 : 25,
-          b2: state.multiAccount ? 80 : 40
-        };
-        if (!state.multiAccount && state.banRisk > 0) {
-          state.banRisk = Math.max(0, state.banRisk - 10);
-        }
-        rollPrices();
-        addLog(`🌅 Наступил День ${state.day}. Лимиты скупщиков обновлены.`, 'info');
-      }
-
-      if (state.netProfit >= state.goal) {
-        triggerGameOver(true, `Вы заработали $${state.netProfit.toFixed(2)} чистой прибыли на арбитраже AI API за ${state.day} дн.!`);
-        return;
-      }
-
-      render();
-    }
-
-    function nextDay() {
-      if (state.gameOver) return;
-      const hoursToNextMorning = (24 - state.hour) + 9;
-      advanceTime(hoursToNextMorning);
-    }
-
-    function triggerGameOver(isWin, desc) {
-      state.gameOver = true;
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-icon').textContent = isWin ? '🏆' : '🚫';
-      document.getElementById('modal-title').textContent = isWin ? 'Цель достигнута!' : 'Перманентный бан!';
-      document.getElementById('modal-desc').textContent = desc;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      render();
-    }
-
-    function render() {
-      document.getElementById('hud-time').textContent = `День ${state.day} • ${String(state.hour).padStart(2, '0')}:00`;
-      document.getElementById('hud-balance').textContent = `$${state.balance.toFixed(2)}`;
-      document.getElementById('hud-profit').textContent = `$${state.netProfit.toFixed(2)}`;
-
-      const goalPct = Math.min(100, Math.max(0, (state.netProfit / state.goal) * 100));
-      document.getElementById('hud-goal-pct').textContent = `${goalPct.toFixed(0)}%`;
-      document.getElementById('hud-goal-bar').style.width = `${goalPct}%`;
-
-      document.getElementById('hud-ban-text').textContent = `${state.banRisk}%`;
-      const banBar = document.getElementById('hud-ban-bar');
-      banBar.style.width = `${state.banRisk}%`;
-      banBar.className = `h-full transition-all duration-300 ${
-        state.banRisk > 65 ? 'bg-red-500' : state.banRisk > 30 ? 'bg-amber-500' : 'bg-emerald-500'
-      }`;
-
-      // Инвентарь
-      document.getElementById('inv-opus').textContent = state.inventory.opus;
-      document.getElementById('inv-gpt').textContent = state.inventory.gpt;
-      document.getElementById('inv-ds').textContent = state.inventory.ds;
-
-      // Цены
-      document.getElementById('price-shop-opus').textContent = `$${state.prices.shop.opus.toFixed(2)} / шт`;
-      document.getElementById('price-shop-gpt').textContent = `$${state.prices.shop.gpt.toFixed(2)} / шт`;
-      document.getElementById('price-shop-ds').textContent = `$${state.prices.shop.ds.toFixed(2)} / шт`;
-      document.getElementById('price-seller-opus').textContent = `$${state.prices.seller.opus.toFixed(2)} / шт`;
-
-      document.getElementById('buy-b1-opus').textContent = `Платит: $${state.prices.b1.opus.toFixed(2)}`;
-      document.getElementById('buy-b1-gpt').textContent = `Платит: $${state.prices.b1.gpt.toFixed(2)}`;
-      document.getElementById('buy-b2-opus').textContent = `Платит: $${state.prices.b2.opus.toFixed(2)}`;
-      document.getElementById('buy-b2-ds').textContent = `Платит: $${state.prices.b2.ds.toFixed(2)}`;
-
-      // Статус селлера
-      const sellerStatus = document.getElementById('seller-status');
-      sellerStatus.textContent = state.sellerInStock ? 'В наличии' : 'Нет в наличии';
-      sellerStatus.className = state.sellerInStock
-        ? 'text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold'
-        : 'text-[10px] bg-red-500/15 text-red-400 px-2 py-0.5 rounded-full font-semibold';
-      document.getElementById('btn-seller-5').disabled = !state.sellerInStock;
-      document.getElementById('btn-seller-10').disabled = !state.sellerInStock;
-
-      // Лимиты
-      document.getElementById('limit-b1').textContent = `${state.limits.b1}/${state.maxLimits.b1}`;
-      document.getElementById('limit-b2').textContent = `${state.limits.b2}/${state.maxLimits.b2}`;
-
-      // Кнопка мультиаккаунта
-      const btnMulti = document.getElementById('btn-multi');
-      btnMulti.textContent = state.multiAccount ? 'Мультиакк: ВКЛ' : 'Мультиакк: ВЫКЛ';
-      btnMulti.className = state.multiAccount
-        ? 'btn-cyber text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-500/50 bg-amber-500/20 text-amber-300'
-        : 'btn-cyber text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 text-slate-300';
-
-      // Баннер события
-      const evBanner = document.getElementById('event-banner');
-      if (state.event) {
-        evBanner.classList.remove('hidden');
-        document.getElementById('event-title').textContent = state.event.title;
-        document.getElementById('event-desc').textContent = state.event.desc;
-      } else {
-        evBanner.classList.add('hidden');
-      }
-
-      // Очередь обработки
-      document.getElementById('queue-count').textContent = `${state.queue.length} активных`;
-      const queueList = document.getElementById('queue-list');
-      if (state.queue.length === 0) {
-        queueList.innerHTML = 'Нет активных заявок. Купите ключи и отправьте их скупщику.';
-      } else {
-        queueList.innerHTML = state.queue.map(o => `
-          <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
-            <div>
-              <span class="font-bold text-white">${o.qty}x ${o.model.toUpperCase()}</span>
-              <span class="text-slate-400"> → Скуп №${o.buyerId}</span>
-            </div>
-            <div class="mono text-right">
-              <span class="text-emerald-400 font-bold">+$${o.revenue.toFixed(2)}</span>
-              <span class="text-cyan-400 ml-2">(${o.hoursLeft} ч)</span>
-            </div>
-          </div>
-        `).join('');
-      }
-    }
-
-    function resetGame() {
-      initGame();
-    }
-
-    function openDepositModal() {
-      const modal = document.getElementById('deposit-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDepositModal() {
-      const modal = document.getElementById('deposit-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function copyDepositAddress(btn) {
-      const address = '0x4a0dA8ba0fF877dA1C30BDDB62Df20c14626Ea95';
-      const tempInput = document.createElement('input');
-      tempInput.value = address;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        const orig = btn.textContent;
-        btn.textContent = 'Скопировано';
-        btn.classList.remove('bg-slate-700', 'hover:bg-slate-600');
-        btn.classList.add('bg-emerald-600');
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.classList.remove('bg-emerald-600');
-          btn.classList.add('bg-slate-700', 'hover:bg-slate-600');
-        }, 1500);
-      } catch (e) {
-        addLog('❌ Не удалось скопировать адрес.', 'error');
-      }
-      document.body.removeChild(tempInput);
-    }
-
-    function openManualModal() {
-      const modal = document.getElementById('manual-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeManualModal() {
-      const modal = document.getElementById('manual-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    window.onload = initGame;
-  </script>
-</body>
-</html>
+  <!-- Модальное окно текстового мануала -->
+  <div id="manual-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="cyber-card max-w-lg w-full
