@@ -2,265 +2,612 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI API Арбитраж: Симулятор скупа</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-dark: #070b14;
-      --panel: #0f172a;
-      --panel-light: #1e293b;
-      --neon-cyan: #00f0ff;
-      --neon-green: #10b981;
-      --neon-amber: #f59e0b;
-      --neon-red: #ef4444;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
     body {
-      background-color: var(--bg-dark);
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
-      color: #e2e8f0;
-      font-family: 'Inter', sans-serif;
-      min-height: 100vh;
+      min-height: 100dvh;
       margin: 0;
-      padding: 12px;
-      display: flex;
-      justify-content: center;
+      background: radial-gradient(circle at 20% 10%, #172554 0%, #090d16 55%, #05070d 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    .cyber-card {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.18);
-      border-radius: 14px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    .panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       backdrop-filter: blur(8px);
     }
-
-    .btn-cyber {
-      transition: all 0.15s ease;
-      position: relative;
-      overflow: hidden;
+    .btn-press {
+      transition: transform 0.1s ease, opacity 0.15s ease;
     }
-
-    .btn-cyber:active:not(:disabled) {
+    .btn-press:active:not(:disabled) {
       transform: scale(0.97);
     }
-
-    .btn-cyber:disabled {
-      opacity: 0.4;
+    .btn-press:disabled {
+      opacity: 0.45;
       cursor: not-allowed;
     }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 8px #10b981;
-      animation: pulse 1.8s infinite;
+    .terminal-box::-webkit-scrollbar {
+      width: 6px;
     }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    /* Кастомный скроллбар для логов */
-    .log-scroll::-webkit-scrollbar {
-      width: 5px;
-    }
-    .log-scroll::-webkit-scrollbar-track {
-      background: #0b1120;
-      border-radius: 4px;
-    }
-    .log-scroll::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 4px;
+    .terminal-box::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
     }
   </style>
 </head>
-<body>
-  <div class="w-full max-w-[760px] flex flex-col gap-3 pb-6">
+<body class="p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto space-y-4">
 
-    <!-- Заголовок и статус -->
-    <header class="cyber-card p-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="pulse-dot"></div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold tracking-wide text-white mono">
-            AI API АРБИТРАЖ <span class="text-cyan-400">v1.0</span>
-          </h1>
-          <p class="text-[11px] text-slate-400">Симулятор перераспределения вычислительных ресурсов • Демо $10</p>
+    <!-- ШАПКА И БАЛАНС -->
+    <header class="panel rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-lg sm:text-xl font-black tracking-tight text-white">⚡ AI API Арбитраж</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            Симулятор скупа
+          </span>
+        </div>
+        <div id="clock-display" class="text-xs text-slate-400 mt-0.5">
+          День 1 • 09:00 • Спрос: Нормальный
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        <button onclick="openManualModal()" class="btn-cyber bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 text-xs font-bold px-3 py-1.5 rounded-xl mono">
-          📖 Мануал
-        </button>
-        <div class="text-right mono">
-          <div id="hud-time" class="text-xs sm:text-sm font-bold text-cyan-300">День 1 (Пн) • 09:00</div>
-          <div id="hud-withdrawn" class="text-[11px] text-emerald-400">Выведено: $0.00</div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-right">
+          <div class="text-[10px] uppercase text-slate-400 font-bold">Баланс</div>
+          <div id="balance-display" class="text-sm font-black text-emerald-400">$1,000.00</div>
         </div>
+
+        <button
+          id="btn-deposit"
+          type="button"
+          onclick="openDepositModal()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold btn-press"
+        >
+          + Пополнить
+        </button>
+
+        <button
+          id="btn-withdraw"
+          type="button"
+          onclick="openWithdrawModal()"
+          class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold btn-press"
+        >
+          Вывод
+        </button>
+
+        <button
+          id="btn-manual"
+          type="button"
+          onclick="toggleManual()"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 text-xs font-bold btn-press"
+        >
+          Мануал
+        </button>
+
+        <button
+          id="btn-sound"
+          type="button"
+          onclick="toggleSound()"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-sm flex items-center justify-center btn-press"
+          title="Звук"
+        >
+          🔊
+        </button>
       </div>
     </header>
 
-    <!-- Верхний HUD -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="cyber-card p-3 flex flex-col justify-between gap-2">
-        <div class="flex items-center justify-between gap-1.5">
-          <div>
-            <div class="text-[11px] text-slate-400 uppercase tracking-wider">Баланс (Демо)</div>
-            <div id="hud-balance" class="text-lg sm:text-xl font-extrabold text-white mono mt-0.5">$10.00</div>
-          </div>
-          <button onclick="openDepositModal()" title="Пополнить баланс" class="btn-cyber w-8 h-8 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-300 text-base font-bold flex items-center justify-center shrink-0 mono">
-            +
-          </button>
-        </div>
-        <button onclick="openWithdrawModal()" title="Вывод 2 раза в неделю (Пн и Пт)" class="btn-cyber w-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold py-1.5 px-2 rounded-lg mono">
-          💸 Вывод (Пн / Пт)
-        </button>
-      </div>
-      <div class="cyber-card p-3">
-        <div class="text-[11px] text-slate-400 uppercase tracking-wider">Чистая прибыль</div>
-        <div id="hud-profit" class="text-lg sm:text-xl font-extrabold text-emerald-400 mono mt-0.5">$0.00</div>
-      </div>
-      <div class="cyber-card p-3">
-        <div class="flex justify-between items-center">
-          <span class="text-[11px] text-slate-400 uppercase tracking-wider">Цель: $2,000</span>
-          <span id="hud-goal-pct" class="text-[11px] font-bold text-cyan-400 mono">0%</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2 rounded-full mt-2 overflow-hidden">
-          <div id="hud-goal-bar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-      <div class="cyber-card p-3">
-        <div class="flex justify-between items-center">
-          <span class="text-[11px] text-slate-400 uppercase tracking-wider">Риск бана</span>
-          <span id="hud-ban-text" class="text-xs font-bold text-emerald-400 mono">0%</span>
-        </div>
-        <div class="w-full bg-slate-800 h-2 rounded-full mt-2 overflow-hidden">
-          <div id="hud-ban-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Баннер рыночного события -->
-    <section id="event-banner" class="cyber-card p-3 border-amber-500/40 bg-amber-950/20 hidden">
-      <div class="flex items-center gap-2.5">
-        <span class="text-lg">⚡</span>
-        <div>
-          <div id="event-title" class="text-xs font-bold text-amber-300 uppercase tracking-wide">Рыночное событие</div>
-          <div id="event-desc" class="text-xs text-slate-300 mt-0.5">Описание события</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Инвентарь и управление временем -->
-    <section class="cyber-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <div class="text-[11px] text-slate-400 uppercase tracking-wider mb-1.5">Ключи на руках (Инвентарь)</div>
-        <div class="flex flex-wrap gap-2 mono text-xs">
-          <span class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
-            Opus 1M: <strong id="inv-opus" class="text-cyan-400">0</strong>
-          </span>
-          <span class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
-            GPT: <strong id="inv-gpt" class="text-emerald-400">0</strong>
-          </span>
-          <span class="bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg">
-            DeepSeek: <strong id="inv-ds" class="text-purple-400">0</strong>
-          </span>
-        </div>
-      </div>
-
-      <div class="flex gap-2">
-        <button onclick="advanceTime(1)" class="btn-cyber flex-1 sm:flex-none bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold px-3.5 py-2.5 rounded-xl mono">
+    <!-- ПАНЕЛЬ ВРЕМЕНИ И БЫСТРЫХ ДЕЙСТВИЙ -->
+    <section class="panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="advanceTime(1)"
+          class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold btn-press"
+        >
           +1 час
         </button>
-        <button onclick="nextDay()" class="btn-cyber flex-1 sm:flex-none bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold px-3.5 py-2.5 rounded-xl mono">
-          След. день ⏭
+        <button
+          type="button"
+          onclick="advanceTime(4)"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold btn-press"
+        >
+          +4 часа
         </button>
+        <button
+          type="button"
+          onclick="nextDay()"
+          class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold btn-press"
+        >
+          След. день
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs">
+        <span class="text-slate-400">На складе: <strong id="total-stock" class="text-white">0</strong> ключей</span>
+        <span class="text-slate-400">Оборот: <strong id="total-turnover" class="text-sky-300">$0.00</strong></span>
       </div>
     </section>
 
-    <!-- Основные разделы: Закупка и Скупщики -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <!-- МАНУАЛ (СКРЫВАЕМЫЙ БЛОК) -->
+    <section id="manual-panel" class="hidden panel rounded-2xl p-4 border-sky-400/40 space-y-2 text-xs text-slate-300">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-sky-300">📖 Краткий мануал арбитражника</h2>
+        <button type="button" onclick="toggleManual()" class="text-slate-400 hover:text-white font-bold">Скрыть ✕</button>
+      </div>
+      <p>1. Следите за текущей ценой скупа и спросом — котировки меняются каждый час и при переходе на следующий день.</p>
+      <p>2. Покупайте партии API-ключей дешевле рыночного спроса и продавайте накопленный объём по выгодной цене.</p>
+      <p>3. Используйте окна <strong>«+ Пополнить»</strong> и <strong>«Вывод»</strong> для управления балансом, а все операции фиксируются в терминале ниже.</p>
+    </section>
 
-      <!-- 1. ЗАКУПКА (Sources) -->
-      <section class="cyber-card p-3.5 flex flex-col gap-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">1. Закупка (Sources)</h2>
-          <span class="text-[11px] text-slate-400">1M токенов</span>
+    <!-- КАРТОЧКИ ТАРИФОВ / ПУЛОВ API -->
+    <section id="pools-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></section>
+
+    <!-- ТЕРМИНАЛ ЛОГОВ -->
+    <section class="panel rounded-2xl p-3.5 sm:p-4 space-y-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-200">
+            Терминал событий и логов
+          </h2>
         </div>
+        <button
+          type="button"
+          onclick="clearLogs()"
+          class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 btn-press"
+        >
+          Очистить лог
+        </button>
+      </div>
 
-        <!-- Шоп (LONG$LAND) -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-          <div class="flex justify-between items-center mb-2">
-            <div>
-              <div class="text-xs font-bold text-cyan-300">Шоп (LONG$LAND)</div>
-              <div class="text-[11px] text-slate-400">Всегда в наличии • Быстрый доступ</div>
+      <div
+        id="terminal-log"
+        class="terminal-box bg-slate-950/95 border border-slate-800 rounded-xl p-3 h-52 overflow-y-auto font-mono text-xs space-y-1.5"
+      ></div>
+    </section>
+
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОПОЛНЕНИЯ -->
+  <div id="deposit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 items-center justify-center p-4">
+    <div class="panel rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-emerald-400">Пополнение баланса</h3>
+        <button type="button" onclick="closeDepositModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="applyDeposit(100)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-emerald-300 btn-press">+$100</button>
+        <button type="button" onclick="applyDeposit(500)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-emerald-300 btn-press">+$500</button>
+        <button type="button" onclick="applyDeposit(1000)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-emerald-300 btn-press">+$1,000</button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 font-bold mb-1">Своя сумма пополнения ($)</label>
+        <input id="deposit-input" type="number" min="1" step="10" value="250" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-bold outline-none focus:border-emerald-400" />
+      </div>
+
+      <div id="deposit-error" class="hidden text-xs text-rose-400 font-semibold"></div>
+
+      <div class="flex gap-2">
+        <button
+          type="button"
+          onclick="submitDepositInput()"
+          class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold btn-press"
+        >
+          Зачислить средства
+        </button>
+        <button
+          type="button"
+          onclick="closeDepositModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold btn-press"
+        >
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВЫВОДА -->
+  <div id="withdraw-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 items-center justify-center p-4">
+    <div class="panel rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-amber-400">Вывод средств</h3>
+        <button type="button" onclick="closeWithdrawModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
+        Доступно для вывода: <strong id="withdraw-available" class="text-emerald-400">$1,000.00</strong>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 font-bold mb-1">Реквизиты / кошелёк</label>
+        <input id="withdraw-dest" type="text" value="UQAzvywgDp437utDB5DMEZEwEhrTYbKCjgnqN9-8BONvaDPR" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 outline-none focus:border-amber-400" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 font-bold mb-1">Сумма вывода ($)</label>
+        <input id="withdraw-input" type="number" min="1" step="10" value="100" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-bold outline-none focus:border-amber-400" />
+      </div>
+
+      <div id="withdraw-error" class="hidden text-xs text-rose-400 font-semibold"></div>
+
+      <div class="flex gap-2">
+        <button
+          type="button"
+          onclick="submitWithdrawInput()"
+          class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold btn-press"
+        >
+          Подтвердить вывод
+        </button>
+        <button
+          type="button"
+          onclick="closeWithdrawModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold btn-press"
+        >
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      balance: 1000.0,
+      turnover: 0.0,
+      day: 1,
+      hour: 9,
+      demandLabel: "Нормальный",
+      muted: false,
+      pools: [
+        { id: "fast", name: "Fast-LLM Tier 1", basePrice: 12, buyPrice: 12.0, sellPrice: 14.5, stock: 0 },
+        { id: "pro", name: "Reasoning Pro API", basePrice: 35, buyPrice: 35.0, sellPrice: 41.0, stock: 0 },
+        { id: "vision", name: "Vision & Audio Batch", basePrice: 60, buyPrice: 60.0, sellPrice: 71.5, stock: 0 }
+      ]
+    };
+
+    let audioCtx = null;
+
+    function beep(freq = 520, duration = 0.07) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function formatTimeStamp() {
+      const hh = String(state.hour).padStart(2, "0");
+      return `[Д${state.day} ${hh}:00]`;
+    }
+
+    function appendLog(message, tone = "info") {
+      const box = document.getElementById("terminal-log");
+      if (!box) return;
+      const colorMap = {
+        info: "text-slate-300",
+        good: "text-emerald-400",
+        warn: "text-amber-300",
+        bad: "text-rose-400"
+      };
+      const row = document.createElement("div");
+      row.className = colorMap[tone] || colorMap.info;
+      row.textContent = `${formatTimeStamp()} ${message}`;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearLogs() {
+      const box = document.getElementById("terminal-log");
+      if (box) box.innerHTML = "";
+      appendLog("Терминал очищен.", "info");
+    }
+
+    function openDepositModal() {
+      const err = document.getElementById("deposit-error");
+      if (err) {
+        err.textContent = "";
+        err.classList.add("hidden");
+      }
+      const modal = document.getElementById("deposit-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      beep(600, 0.06);
+    }
+
+    function closeDepositModal() {
+      const modal = document.getElementById("deposit-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function applyDeposit(amount) {
+      const num = Number(amount);
+      const err = document.getElementById("deposit-error");
+      if (!Number.isFinite(num) || num <= 0) {
+        if (err) {
+          err.textContent = "Введите корректную положительную сумму.";
+          err.classList.remove("hidden");
+        }
+        return;
+      }
+      state.balance = +(state.balance + num).toFixed(2);
+      closeDepositModal();
+      renderAll();
+      beep(740, 0.09);
+      appendLog(`Пополнение баланса на +$${num.toFixed(2)}. Текущий баланс: $${state.balance.toFixed(2)}.`, "good");
+    }
+
+    function submitDepositInput() {
+      const inp = document.getElementById("deposit-input");
+      applyDeposit(inp ? inp.value : 0);
+    }
+
+    function openWithdrawModal() {
+      const err = document.getElementById("withdraw-error");
+      if (err) {
+        err.textContent = "";
+        err.classList.add("hidden");
+      }
+      const avail = document.getElementById("withdraw-available");
+      if (avail) avail.textContent = `$${state.balance.toFixed(2)}`;
+      const modal = document.getElementById("withdraw-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      beep(540, 0.06);
+    }
+
+    function closeWithdrawModal() {
+      const modal = document.getElementById("withdraw-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function applyWithdraw(amount, dest) {
+      const num = Number(amount);
+      const err = document.getElementById("withdraw-error");
+      if (!Number.isFinite(num) || num <= 0) {
+        if (err) {
+          err.textContent = "Укажите сумму больше нуля.";
+          err.classList.remove("hidden");
+        }
+        return;
+      }
+      if (num > state.balance) {
+        if (err) {
+          err.textContent = "Недостаточно средств на балансе.";
+          err.classList.remove("hidden");
+        }
+        appendLog(`Попытка вывода $${num.toFixed(2)} отклонена: не хватает средств.`, "bad");
+        return;
+      }
+      state.balance = +(state.balance - num).toFixed(2);
+      state.turnover = +(state.turnover + num).toFixed(2);
+      closeWithdrawModal();
+      renderAll();
+      beep(440, 0.09);
+      const target = (dest || "").trim() || "кошелёк";
+      appendLog(`Выведено $${num.toFixed(2)} на ${target}. Остаток: $${state.balance.toFixed(2)}.`, "warn");
+    }
+
+    function submitWithdrawInput() {
+      const amtInp = document.getElementById("withdraw-input");
+      const destInp = document.getElementById("withdraw-dest");
+      applyWithdraw(amtInp ? amtInp.value : 0, destInp ? destInp.value : "");
+    }
+
+    function toggleManual() {
+      const panel = document.getElementById("manual-panel");
+      if (panel) panel.classList.toggle("hidden");
+      beep(580, 0.05);
+    }
+
+    function toggleSound() {
+      state.muted = !state.muted;
+      const btn = document.getElementById("soundBtn");
+      if (btn) btn.textContent = state.muted ? "🔇" : "🔊";
+      appendLog(state.muted ? "Звук выключен." : "Звук включён.", "info");
+    }
+
+    function recalculateMarket() {
+      const roll = Math.random();
+      let mult = 1.0;
+      if (roll < 0.3) {
+        state.demandLabel = "Низкий";
+        mult = 0.85 + Math.random() * 0.1;
+      } else if (roll < 0.72) {
+        state.demandLabel = "Нормальный";
+        mult = 0.96 + Math.random() * 0.12;
+      } else {
+        state.demandLabel = "Высокий";
+        mult = 1.08 + Math.random() * 0.22;
+      }
+
+      state.pools.forEach((p) => {
+        const spread = 1.12 + Math.random() * 0.12;
+        p.buyPrice = +(p.basePrice * mult).toFixed(2);
+        p.sellPrice = +(p.buyPrice * spread).toFixed(2);
+      });
+    }
+
+    function advanceTime(hours) {
+      const step = Math.max(1, Number(hours) || 1);
+      let totalHours = state.hour + step;
+      let addedDays = 0;
+      while (totalHours >= 24) {
+        totalHours -= 24;
+        addedDays += 1;
+      }
+      state.hour = totalHours;
+      if (addedDays > 0) state.day += addedDays;
+      recalculateMarket();
+      renderAll();
+      beep(500, 0.06);
+      appendLog(`Время сдвинуто на +${step} ч. Спрос рынка: ${state.demandLabel}.`, "info");
+    }
+
+    function nextDay() {
+      state.day += 1;
+      state.hour = 9;
+      recalculateMarket();
+      renderAll();
+      beep(660, 0.08);
+      appendLog(`Наступил День ${state.day} (09:00). Котировки обновлены, спрос: ${state.demandLabel}.`, "good");
+    }
+
+    function buyKeys(poolId, qty) {
+      const pool = state.pools.find((item) => item.id === poolId);
+      if (!pool) return;
+      const count = Math.max(1, Number(qty) || 1);
+      const cost = +(pool.buyPrice * count).toFixed(2);
+      if (state.balance < cost) {
+        beep(200, 0.12);
+        appendLog(`Недостаточно средств для покупки ${count} шт. «${pool.name}» (нужно $${cost.toFixed(2)}).`, "bad");
+        return;
+      }
+      state.balance = +(state.balance - cost).toFixed(2);
+      state.turnover = +(state.turnover + cost).toFixed(2);
+      pool.stock += count;
+      renderAll();
+      beep(620, 0.07);
+      appendLog(`Куплено ${count} шт. «${pool.name}» по $${pool.buyPrice.toFixed(2)} на сумму $${cost.toFixed(2)}.`, "good");
+    }
+
+    function sellKeys(poolId, qty) {
+      const pool = state.pools.find((item) => item.id === poolId);
+      if (!pool) return;
+      const count = Math.min(pool.stock, Math.max(1, Number(qty) || 1));
+      if (count <= 0) {
+        beep(200, 0.1);
+        appendLog(`На складе нет ключей «${pool.name}» для продажи.`, "warn");
+        return;
+      }
+      const revenue = +(pool.sellPrice * count).toFixed(2);
+      pool.stock -= count;
+      state.balance = +(state.balance + revenue).toFixed(2);
+      state.turnover = +(state.turnover + revenue).toFixed(2);
+      renderAll();
+      beep(720, 0.08);
+      appendLog(`Продано ${count} шт. «${pool.name}» по $${pool.sellPrice.toFixed(2)}. Получено +$${revenue.toFixed(2)}.`, "good");
+    }
+
+    function renderPools() {
+      const grid = document.getElementById("pools-grid");
+      if (!grid) return;
+      grid.innerHTML = state.pools.map((p) => {
+        const marginPct = (((p.sellPrice - p.buyPrice) / p.buyPrice) * 100).toFixed(1);
+        return `
+          <div class="panel rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-lg">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black text-white">${p.name}</h3>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                  +${marginPct}%
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Покупка</div>
+                  <div class="font-extrabold text-sky-300">$${p.buyPrice.toFixed(2)}</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                  <div class="text-[10px] text-slate-400">Продажа</div>
+                  <div class="font-extrabold text-emerald-300">$${p.sellPrice.toFixed(2)}</div>
+                </div>
+              </div>
+              <div class="text-xs text-slate-300 pt-1">
+                Остаток на складе: <strong class="text-white">${p.stock} шт.</strong>
+              </div>
             </div>
-            <span class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">В наличии</span>
+
+            <div class="space-y-1.5">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onclick="buyKeys('${p.id}', 1)"
+                  class="py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold btn-press"
+                >
+                  Купить 1
+                </button>
+                <button
+                  type="button"
+                  onclick="buyKeys('${p.id}', 5)"
+                  class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold btn-press"
+                >
+                  Купить 5
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onclick="sellKeys('${p.id}', 1)"
+                  ${p.stock < 1 ? "disabled" : ""}
+                  class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold btn-press"
+                >
+                  Продать 1
+                </button>
+                <button
+                  type="button"
+                  onclick="sellKeys('${p.id}', ${Math.max(1, p.stock)})"
+                  ${p.stock < 1 ? "disabled" : ""}
+                  class="py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold btn-press"
+                >
+                  Продать всё (${p.stock})
+                </button>
+              </div>
+            </div>
           </div>
+        `;
+      }).join("");
+    }
 
-          <div class="space-y-2 mt-2.5">
-            <!-- Opus -->
-            <div class="flex items-center justify-between bg-slate-800/60 p-2 rounded-lg">
-              <div>
-                <div class="text-xs font-semibold text-white">Opus (Claude Code)</div>
-                <div class="text-[11px] text-cyan-400 mono" id="price-shop-opus">$10.50 / шт</div>
-              </div>
-              <div class="flex gap-1.5">
-                <button onclick="buyKey('shop', 'opus', 1)" class="btn-cyber bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+1</button>
-                <button onclick="buyKey('shop', 'opus', 5)" class="btn-cyber bg-cyan-700/80 hover:bg-cyan-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+5</button>
-              </div>
-            </div>
+    function renderAll() {
+      const balEl = document.getElementById("balance-display");
+      if (balEl) balEl.textContent = `$${state.balance.toFixed(2)}`;
 
-            <!-- GPT -->
-            <div class="flex items-center justify-between bg-slate-800/60 p-2 rounded-lg">
-              <div>
-                <div class="text-xs font-semibold text-white">GPT-4o / o1</div>
-                <div class="text-[11px] text-emerald-400 mono" id="price-shop-gpt">$7.80 / шт</div>
-              </div>
-              <div class="flex gap-1.5">
-                <button onclick="buyKey('shop', 'gpt', 1)" class="btn-cyber bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+1</button>
-                <button onclick="buyKey('shop', 'gpt', 5)" class="btn-cyber bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+5</button>
-              </div>
-            </div>
+      const clockEl = document.getElementById("clock-display");
+      if (clockEl) {
+        const hh = String(state.hour).padStart(2, "0");
+        clockEl.textContent = `День ${state.day} • ${hh}:00 • Спрос: ${state.demandLabel}`;
+      }
 
-            <!-- DeepSeek -->
-            <div class="flex items-center justify-between bg-slate-800/60 p-2 rounded-lg">
-              <div>
-                <div class="text-xs font-semibold text-white">DeepSeek R1</div>
-                <div class="text-[11px] text-purple-400 mono" id="price-shop-ds">$4.50 / шт</div>
-              </div>
-              <div class="flex gap-1.5">
-                <button onclick="buyKey('shop', 'ds', 1)" class="btn-cyber bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+1</button>
-                <button onclick="buyKey('shop', 'ds', 5)" class="btn-cyber bg-purple-700/80 hover:bg-purple-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg mono">+5</button>
-              </div>
-            </div>
-          </div>
-        </div>
+      const stockTotal = state.pools.reduce((acc, item) => acc + item.stock, 0);
+      const stockEl = document.getElementById("total-stock");
+      if (stockEl) stockEl.textContent = String(stockTotal);
 
-        <!-- Селлер (Опт от 5 шт) -->
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-          <div class="flex justify-between items-center mb-2">
-            <div>
-              <div class="text-xs font-bold text-amber-300">Селлер (Опт от 5 шт)</div>
-              <div class="text-[11px] text-slate-400">Прямой доступ • Скидка на объём</div>
-            </div>
-            <span id="seller-status" class="text-[10px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">В наличии</span>
-          </div>
+      const turnEl = document.getElementById("total-turnover");
+      if (turnEl) turnEl.textContent = `$${state.turnover.toFixed(2)}`;
 
-          <div class="flex items-center justify-between bg-slate-800
+      renderPools();
+    }
+
+    renderAll();
+    appendLog("Симулятор запущен. Все модули готовы к работе.", "good");
+  </script>
+</body>
+</html>
